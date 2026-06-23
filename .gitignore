@@ -1,0 +1,10 @@
+# Build output
+/ofxnorm
+/dist/
+*.exe
+
+# Go workspace and coverage
+go.work
+go.work.sum
+*.out
+coverage.txt
