@@ -1,0 +1,28 @@
+# ofx-normalizer
+
+> Parse OFX/QFX bank downloads (SGML 1.x and XML 2.x) and CSV bank exports into
+> one normalized transaction schema. A small Go library plus a single static
+> CLI binary (`ofxnorm`), no runtime dependencies. Deterministic, byte-for-byte.
+
+Build: `go install github.com/maxed-oss/ofx-normalizer/cmd/ofxnorm@latest`. CLI: `ofxnorm`.
+
+## CLI
+
+- `ofxnorm [--format auto|ofx|csv] [--pretty=false] [--invert-amounts] [--json-errors] [file|-]`
+- Reads stdin when no file/`-`. stdout: a Statement object, schema_version "1.0".
+- Transaction fields: date (YYYY-MM-DD), amount (signed decimal string; debits negative), currency, direction (debit|credit), description, type, id (FITID), check_number.
+
+## Errors and exit codes
+
+- `--json-errors`: on failure, print `{"ok":false,"error":{"type":"parse_error","message":...}}` to stderr.
+- Exit codes: 0 success, 1 parse/input error, 2 flag/usage error.
+
+## Library (Go)
+
+- `github.com/maxed-oss/ofx-normalizer/pkg/ofx` (`ofx.Parse`), `.../pkg/csvbank` (`csvbank.Parse`), `.../pkg/normalize` (schema + `normalize.Detect`).
+
+## Agent notes
+
+- Deterministic; no network. Backs the `normalize_ofx` tool in maxed-mcp.
+- statement-normalizer also parses OFX/QFX if this Go binary is unavailable.
+- See AGENT.md for the full machine interface.

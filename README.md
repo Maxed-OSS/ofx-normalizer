@@ -72,7 +72,12 @@ Flags:
 | `--format` | `auto` | `auto`, `ofx`, or `csv` |
 | `--pretty` | `true` | pretty-print the JSON |
 | `--invert-amounts` | `false` | flip the sign of the CSV signed-amount column |
+| `--json-errors` | `false` | on failure, print a JSON error envelope to stderr |
 | `--version` | | print version and exit |
+
+Exit codes are stable: `0` on success, `1` on a parse or input error, `2` on a
+flag/usage error. With `--json-errors`, a failure prints
+`{"ok": false, "error": {"type": "parse_error", "message": ...}}` to stderr.
 
 ## Output schema
 
@@ -178,6 +183,14 @@ go test ./...
 ```
 
 Tests are table-driven and run against the fixture files in `testdata/`.
+
+## Agent interface
+
+For AI agents and automation: pipe a statement to `ofxnorm -` and read
+normalized JSON on stdout; add `--json-errors` for a structured error envelope
+on stderr and branch on the stable exit codes above. The full machine interface
+is in [AGENT.md](AGENT.md) and [llms.txt](llms.txt). This binary backs the
+`normalize_ofx` tool in [maxed-mcp](https://github.com/maxed-oss/maxed-mcp).
 
 ## License
 

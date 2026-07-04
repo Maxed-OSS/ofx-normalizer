@@ -24,11 +24,45 @@ import (
 
 const version = "1.0.0"
 
+// Stable exit codes: 0 on success, 1 on a parse or input error, 2 on a
+// flag/usage error (surfaced by the flag package). This contract is documented
+// in the README so scripts and agents can branch on it.
+const (
+	exitOK    = 0
+	exitError = 1
+)
+
 func main() {
-	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "ofxnorm:", err)
-		os.Exit(1)
+	args := os.Args[1:]
+	if err := run(args, os.Stdin, os.Stdout); err != nil {
+		if wantJSONErrors(args) {
+			env := map[string]any{
+				"ok": false,
+				"error": map[string]string{
+					"type":    "parse_error",
+					"message": err.Error(),
+				},
+			}
+			b, _ := json.Marshal(env)
+			fmt.Fprintln(os.Stderr, string(b))
+		} else {
+			fmt.Fprintln(os.Stderr, "ofxnorm:", err)
+		}
+		os.Exit(exitError)
 	}
+	os.Exit(exitOK)
+}
+
+// wantJSONErrors reports whether --json-errors (in any accepted spelling) was
+// requested, so main can format the failure as a JSON envelope on stderr.
+func wantJSONErrors(args []string) bool {
+	for _, a := range args {
+		switch a {
+		case "--json-errors", "-json-errors", "--json-errors=true", "-json-errors=true":
+			return true
+		}
+	}
+	return false
 }
 
 func run(args []string, stdin io.Reader, stdout io.Writer) error {
@@ -40,6 +74,9 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 		invertAmounts = fs.Bool("invert-amounts", false, "flip the sign of the CSV signed-amount column")
 		showVersion   = fs.Bool("version", false, "print version and exit")
 	)
+	// Registered so parsing accepts it; the failure envelope is emitted by main
+	// (which sees the raw args), keeping run's error-returning contract intact.
+	fs.Bool("json-errors", false, "on failure, print a JSON error envelope to stderr")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: ofxnorm [flags] [file]\n\n")
 		fmt.Fprintf(os.Stderr, "Parse an OFX/QFX or CSV bank export into normalized transaction JSON.\n")
